@@ -474,6 +474,32 @@ fn test_text_percentage_columns_are_reconstructed() {
     assert!((gs.away_totals.lead_pct.unwrap() - 21.0 / 45.0).abs() < 0.001);
 }
 
+/// The Standbys vs Flatiron statsbook was saved without a calculated Game
+/// Summary: its cached sheet still reflects a previous roster and every
+/// SK-derived stat is zero/blank. The formualizer fallback must recover the
+/// stats by rewriting the template's `ADDRESS(row, col, 1, , "Sheet")` calls
+/// (the empty fourth argument is rejected by formualizer and breaks the whole
+/// SK helper sheet).
+#[test]
+fn test_uncalculated_summary_is_recalculated() {
+    let game = parse_fixture("standbys-flatiron.xlsx");
+    let gs = game.game_summary.as_ref().unwrap();
+
+    // The cached home totals were all zero; the recalculated sheet scores 202.
+    assert_eq!(gs.home_totals.jammer_points, Some(202));
+    assert_eq!(gs.home_totals.lead, Some(31));
+    assert!((gs.home_totals.lead_pct.unwrap() - 31.0 / 49.0).abs() < 0.001);
+
+    // Yeety Bird: 9 jammer jams, 12 points, 2 leads.
+    let yeety = gs.home_players.iter().find(|p| p.number == "1472").unwrap();
+    assert_eq!(yeety.jammer_points, Some(12));
+    assert_eq!(yeety.lead, Some(2));
+    assert!((yeety.lead_pct.unwrap() - 2.0 / 9.0).abs() < 0.001);
+
+    // The away side recalculates too.
+    assert!(gs.away_totals.jammer_points.unwrap_or(0) > 0);
+}
+
 /// Blank team/league IGRF header cells must fall back to the other value so
 /// the side keeps its identity (required by the match path).
 #[test]

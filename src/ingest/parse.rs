@@ -7,11 +7,11 @@ use formualizer_workbook::{
     LoadStrategy, SpreadsheetReader, Workbook, WorkbookConfig, backends::CalamineAdapter,
 };
 use std::collections::{HashMap, HashSet};
-use std::io::Cursor;
+use std::io::{Cursor, Read, Write};
 
 /// Bump this whenever the parsing logic changes, so the ingester can re-parse
 /// games that were ingested with an older version of the parser.
-pub const PARSER_VERSION: i64 = 24;
+pub const PARSER_VERSION: i64 = 25;
 
 pub fn parse_statsbook(bytes: &[u8]) -> Result<GameData> {
     let (game, _) = parse_statsbook_with_date(bytes, None)?;
@@ -792,7 +792,13 @@ fn parse_game_summary_formualizer(
     gs_cached: Option<&Range<Data>>,
     total_jams: u32,
 ) -> Option<GameSummary> {
-    let adapter = CalamineAdapter::open_bytes(bytes.to_vec()).ok()?;
+    // The WFTDA template's SK helper sheet is built on
+    // INDIRECT(ADDRESS(row, col, 1, , "Sheet")), and formualizer rejects the
+    // empty fourth ADDRESS argument (#VALUE!), so a statsbook whose Game Summary
+    // was never calculated comes back with every SK-derived stat zeroed. Patch
+    // that argument to the equivalent TRUE before evaluating.
+    let patched = patch_empty_address_arg(bytes);
+    let adapter = CalamineAdapter::open_bytes(patched.unwrap_or_else(|| bytes.to_vec())).ok()?;
     let cfg = WorkbookConfig::ephemeral();
     let mut wb = Workbook::from_reader(adapter, LoadStrategy::EagerAll, cfg).ok()?;
     wb.evaluate_all().ok()?;
@@ -818,6 +824,59 @@ fn parse_game_summary_formualizer(
         home_players,
         away_players,
     })
+}
+
+/// Rewrite `ADDRESS(row, col, 1, , "Sheet")` to the equivalent
+/// `ADDRESS(row, col, 1, TRUE, "Sheet")` in the workbook's worksheet XML.
+///
+/// formualizer's ADDRESS rejects the empty fourth argument (#VALUE!), which
+/// makes every INDIRECT lookup in the template's SK helper sheet fail. Returns
+/// the rewritten workbook bytes, or the original bytes when the cached values
+/// are already usable (no such formula) or the archive can't be rebuilt.
+fn patch_empty_address_arg(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).ok()?;
+
+    // First pass: find worksheet entries that use the unsupported ADDRESS form.
+    let mut patches: HashMap<String, Vec<u8>> = HashMap::new();
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).ok()?;
+        let name = entry.name().to_string();
+        if !(name.starts_with("xl/worksheets/") && name.ends_with(".xml")) {
+            continue;
+        }
+        let mut text = String::new();
+        if entry.read_to_string(&mut text).is_err() {
+            continue;
+        }
+        if text.contains(",1,,") {
+            let patched = text
+                .replace(",1,,&quot;", ",1,TRUE,&quot;")
+                .replace(",1,,\"", ",1,TRUE,\"");
+            patches.insert(name, patched.into_bytes());
+        }
+    }
+    if patches.is_empty() {
+        return None;
+    }
+
+    // Second pass: copy the archive, replacing only the patched worksheets.
+    let mut out = zip::ZipWriter::new(Cursor::new(Vec::with_capacity(bytes.len())));
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    for index in 0..archive.len() {
+        let entry = archive.by_index(index).ok()?;
+        let name = entry.name().to_string();
+        if let Some(patched) = patches.get(&name) {
+            out.start_file(name, options).ok()?;
+            out.write_all(patched).ok()?;
+        } else if name.ends_with('/') {
+            out.add_directory(name, options).ok()?;
+        } else {
+            out.raw_copy_file(entry).ok()?;
+        }
+    }
+    let cursor = out.finish().ok()?;
+    Some(cursor.into_inner())
 }
 
 /// Read a Game Summary cell from formualizer with calamine-cached fallback for errors.
