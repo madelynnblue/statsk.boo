@@ -14,11 +14,13 @@ RUN mkdir -p src && \
            target/release/deps/libstatskboo-* \
            target/release/statskboo
 
-# Copy application source. Migrations and templates are embedded at compile time
-# by sqlx::migrate! and include_str!, so they must be present during the build.
+# Copy application source. Migrations, templates, and favicon assets are embedded
+# at compile time by sqlx::migrate!, include_str!, and include_bytes!, so they must
+# be present during the build.
 COPY src ./src
 COPY migrations ./migrations
 COPY templates ./templates
+COPY assets ./assets
 COPY .sqlx ./.sqlx
 
 ENV SQLX_OFFLINE=true

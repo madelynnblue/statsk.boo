@@ -48,6 +48,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/game/{wftda_game_id}", get(handlers::game::handle))
         .route("/about", get(handlers::about::handle))
         .route("/robots.txt", get(handlers::robots::handle))
+        .route("/favicon.svg", get(handlers::favicon::svg))
+        .route("/apple-touch-icon.png", get(handlers::favicon::apple_touch))
         .layer(axum::middleware::from_fn(move |req, next| {
             let c = cache.clone();
             async move { cache::middleware(req, next, c).await }
@@ -78,4 +80,72 @@ pub fn build_template_env() -> Environment<'static> {
     env.add_template("robots.txt", include_str!("../../templates/robots.txt"))
         .unwrap();
     env
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode, header};
+    use sqlx::postgres::PgPoolOptions;
+    use tower::ServiceExt;
+
+    #[test]
+    fn base_template_links_the_favicon_set() {
+        let env = build_template_env();
+        let html = env
+            .get_template("base.html")
+            .unwrap()
+            .render(minijinja::context! {})
+            .unwrap();
+        for href in ["/favicon.svg", "/apple-touch-icon.png"] {
+            assert!(html.contains(href), "base.html should link {href}");
+        }
+    }
+
+    #[tokio::test]
+    async fn favicon_routes_serve_assets_and_bypass_the_cache() {
+        let pool = PgPoolOptions::new()
+            .connect_lazy("postgresql://root@localhost/unused")
+            .unwrap();
+        let cache = Arc::new(Cache::new());
+        let state = AppState {
+            pool: Arc::new(pool),
+            env: Arc::new(build_template_env()),
+            cache: cache.clone(),
+        };
+        let app = build_router(state);
+
+        let cases = [
+            ("/favicon.svg", "image/svg+xml"),
+            ("/apple-touch-icon.png", "image/png"),
+        ];
+
+        for (path, expected_type) in cases {
+            let response = app
+                .clone()
+                .oneshot(Request::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "GET {path}");
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::CONTENT_TYPE)
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                expected_type,
+                "GET {path} content type"
+            );
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            assert!(!bytes.is_empty(), "GET {path} body");
+            assert!(
+                cache.get(path).is_none(),
+                "GET {path} must bypass the HTML cache"
+            );
+        }
+    }
 }

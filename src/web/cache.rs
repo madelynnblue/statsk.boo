@@ -12,7 +12,7 @@ pub async fn middleware(req: Request, next: Next, cache: Arc<Cache>) -> Response
         return next.run(req).await;
     }
 
-    if req.uri().path() == "/search" {
+    if req.uri().path() == "/search" || is_favicon_asset(req.uri().path()) {
         return next.run(req).await;
     }
 
@@ -75,6 +75,12 @@ pub async fn middleware(req: Request, next: Next, cache: Arc<Cache>) -> Response
     }
 }
 
+/// Favicons are small, already compressed, and served with their own long-lived
+/// `Cache-Control`; running them through the HTML cache only adds churn.
+fn is_favicon_asset(path: &str) -> bool {
+    matches!(path, "/favicon.svg" | "/apple-touch-icon.png")
+}
+
 fn client_accepts_brotli(req: &Request) -> bool {
     req.headers()
         .get(header::ACCEPT_ENCODING)
@@ -119,6 +125,7 @@ mod tests {
             .route("/", get(|| async { "ok" }))
             .route("/search", get(|| async { "search results" }))
             .route("/fail", get(|| async { StatusCode::NOT_FOUND }))
+            .route("/favicon.svg", get(|| async { "svg" }))
             .layer(axum::middleware::from_fn(move |req, next| {
                 let c = cache.clone();
                 async move { middleware(req, next, c).await }
@@ -152,6 +159,21 @@ mod tests {
         assert!(
             cache.get("/search").is_none(),
             "search must never be cached"
+        );
+    }
+
+    #[tokio::test]
+    async fn favicons_are_not_cached() {
+        let cache = Arc::new(Cache::new());
+        let app = make_app(cache.clone());
+        let resp = app
+            .oneshot(Request::get("/favicon.svg").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert!(
+            cache.get("/favicon.svg").is_none(),
+            "favicons must bypass the HTML cache"
         );
     }
 

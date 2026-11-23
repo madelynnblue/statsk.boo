@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="statsk.boo: a roller skate with a spreadsheet grid in the boot">
+<title>statsk.boo</title>
+<rect width="64" height="64" rx="14" fill="#C8102E"/>
+<g transform="translate(0 2)"><rect x="14" y="36.2" width="38" height="3.8" rx="1.9" fill="#FFF7EC"/>
+<circle cx="19" cy="44.5" r="4.4" fill="#FFF7EC"/><circle cx="29.5" cy="44.5" r="4.4" fill="#FFF7EC"/><circle cx="40" cy="44.5" r="4.4" fill="#FFF7EC"/><circle cx="50.5" cy="44.5" r="4.4" fill="#FFF7EC"/>
+<path d="M17 8 L30 8 L32 14 C34.5 18.5 39 20 44 22.5 L50 25.5 C53 27.5 54.5 30.5 53.5 33.5 C52.5 35.8 50 37 47 37 L13 37 L11.5 32 Q11.2 29.5 12.8 26.5 L15.5 21 Z" fill="#FFF7EC"/><g fill="#C8102E">
+  <rect x="20" y="13.5" width="22" height="3.8" rx="1"/>
+  <rect x="26.5" y="17.3" width="2.4" height="11.8"/>
+  <rect x="35.5" y="17.3" width="2.4" height="11.8"/>
+  <rect x="20" y="23.2" width="22" height="2.4"/>
+  <rect x="20" y="29.1" width="22" height="2.4"/>
+</g></g>
+</svg>

@@ -1,4 +1,5 @@
 pub mod about;
+pub mod favicon;
 pub mod game;
 pub mod index;
 pub mod league;
