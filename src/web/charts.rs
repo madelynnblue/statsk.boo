@@ -6,6 +6,7 @@
 //! strings with CSS classes; `game.html` supplies the colours and sizing.
 
 use crate::models::GameData;
+use std::collections::HashMap;
 use std::fmt::Write;
 
 const WIDTH: f64 = 800.0;
@@ -37,6 +38,9 @@ struct JamPoint {
     away_points: i16,
     home_lead: bool,
     away_lead: bool,
+    /// Display strings for the jammer (and star-pass receiver, when present).
+    home_jammer: Option<String>,
+    away_jammer: Option<String>,
 }
 
 struct Flow {
@@ -53,6 +57,18 @@ struct Flow {
 /// Flattens the periods into one jam sequence. Returns `None` when the
 /// statsbook has no jams to chart.
 fn build_flow(game: &GameData) -> Option<Flow> {
+    let home_names: HashMap<&str, &str> = game
+        .home
+        .skaters
+        .iter()
+        .map(|skater| (skater.number.as_str(), skater.name.as_str()))
+        .collect();
+    let away_names: HashMap<&str, &str> = game
+        .away
+        .skaters
+        .iter()
+        .map(|skater| (skater.number.as_str(), skater.name.as_str()))
+        .collect();
     let mut jams = Vec::new();
     let mut period_lengths = Vec::new();
     for period in &game.periods {
@@ -67,6 +83,16 @@ fn build_flow(game: &GameData) -> Option<Flow> {
             away_points: jam.away.score,
             home_lead: jam.home.lead,
             away_lead: jam.away.lead,
+            home_jammer: jammer_display(
+                jam.home.jammer.as_deref(),
+                jam.home.star_pass_jammer.as_deref(),
+                &home_names,
+            ),
+            away_jammer: jammer_display(
+                jam.away.jammer.as_deref(),
+                jam.away.star_pass_jammer.as_deref(),
+                &away_names,
+            ),
         }));
     }
     if jams.is_empty() {
@@ -101,6 +127,42 @@ fn build_flow(game: &GameData) -> Option<Flow> {
         period_lengths,
         boundaries,
     })
+}
+
+fn jammer_display(
+    jammer: Option<&str>,
+    star_pass: Option<&str>,
+    names: &HashMap<&str, &str>,
+) -> Option<String> {
+    let label = |number: &str| match names.get(number) {
+        Some(name) => format!("{number} {name}"),
+        None => number.to_string(),
+    };
+    match (jammer, star_pass) {
+        (Some(jammer), Some(star_pass)) => {
+            Some(format!("{} → {}", label(jammer), label(star_pass)))
+        }
+        (Some(jammer), None) => Some(label(jammer)),
+        (None, Some(star_pass)) => Some(label(star_pass)),
+        (None, None) => None,
+    }
+}
+
+fn jam_title(flow: &Flow, index: usize, home_label: &str, away_label: &str) -> String {
+    let jam = &flow.jams[index];
+    format!(
+        "P{} J{} — Total: {} {}–{} {} — Jam: {}–{} — Home jammer: {} — Away jammer: {}",
+        jam.period,
+        jam.number,
+        home_label,
+        flow.home_cum[index + 1],
+        flow.away_cum[index + 1],
+        away_label,
+        jam.home_points,
+        jam.away_points,
+        jam.home_jammer.as_deref().unwrap_or("—"),
+        jam.away_jammer.as_deref().unwrap_or("—"),
+    )
 }
 
 /// Cumulative home and away scores by jam, with the running differential
@@ -298,6 +360,15 @@ pub fn score_progression_svg(
     }
 
     write_jam_axis(&mut out, &flow, n, DIFF_BOTTOM, SCORE_LABEL_Y);
+    write_jam_hover_targets(
+        &mut out,
+        &flow,
+        n,
+        SCORE_TOP,
+        DIFF_BOTTOM,
+        home_label,
+        away_label,
+    );
     out.push_str("</svg>");
     Some(out)
 }
@@ -445,6 +516,15 @@ pub fn jam_margin_svg(game: &GameData, home_label: &str, away_label: &str) -> Op
         LEAD_AWAY_TOP + LEAD_ROW_HEIGHT,
         JAM_LABEL_Y,
     );
+    write_jam_hover_targets(
+        &mut out,
+        &flow,
+        n,
+        BARS_TOP,
+        LEAD_AWAY_TOP + LEAD_ROW_HEIGHT,
+        home_label,
+        away_label,
+    );
     out.push_str("</svg>");
     Some(out)
 }
@@ -507,6 +587,32 @@ fn write_jam_axis(out: &mut String, flow: &Flow, jam_count: usize, tick_top: f64
             out,
             r#"<text class="flow-label" x="{x:.1}" y="{label_y:.1}" text-anchor="middle">P{} J{}</text>"#,
             jam.period, jam.number
+        )
+        .unwrap();
+    }
+}
+
+/// Transparent targets over each jam's column provide native hover tooltips
+/// via SVG `<title>`, with no JavaScript. `top` and `bottom` are the vertical
+/// extent of the chart area the target should cover.
+fn write_jam_hover_targets(
+    out: &mut String,
+    flow: &Flow,
+    jam_count: usize,
+    top: f64,
+    bottom: f64,
+    home_label: &str,
+    away_label: &str,
+) {
+    for index in 0..flow.jams.len() {
+        let x0 = x_at(index, jam_count);
+        let x1 = x_at(index + 1, jam_count);
+        let title = escape(&jam_title(flow, index, home_label, away_label));
+        write!(
+            out,
+            r#"<rect class="flow-jam-hover" x="{x0:.1}" y="{top:.1}" width="{:.1}" height="{:.1}" fill="none" pointer-events="all"><title>{title}</title></rect>"#,
+            x1 - x0,
+            bottom - top
         )
         .unwrap();
     }
@@ -581,7 +687,7 @@ fn escape(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{Jam, JamSide, Period, TeamData, Venue};
+    use crate::models::{Jam, JamSide, Period, Skater, TeamData, Venue};
 
     fn side(score: i16, lead: bool) -> JamSide {
         JamSide {
@@ -705,6 +811,46 @@ mod tests {
         // 1 home margin bar and 1 away margin bar; the 2-2 jam has no bar.
         assert_eq!(svg.matches(r#"class="flow-bar-home""#).count(), 1);
         assert_eq!(svg.matches(r#"class="flow-bar-away""#).count(), 1);
+    }
+
+    #[test]
+    fn jam_hover_text_includes_totals_and_jammers() {
+        let mut game = game(vec![vec![
+            jam(1, 4, 0, true, false),
+            jam(2, 0, 3, false, true),
+        ]]);
+        game.home.skaters = vec![
+            Skater {
+                number: "12".into(),
+                name: "Alice".into(),
+            },
+            Skater {
+                number: "11".into(),
+                name: "Bob".into(),
+            },
+        ];
+        game.away.skaters = vec![Skater {
+            number: "7".into(),
+            name: "Carol".into(),
+        }];
+        game.periods[0].jams[0].home.jammer = Some("12".into());
+        game.periods[0].jams[0].home.star_pass_jammer = Some("11".into());
+        game.periods[0].jams[0].away.jammer = Some("7".into());
+        game.periods[0].jams[1].home.jammer = Some("11".into());
+        game.periods[0].jams[1].away.jammer = Some("7".into());
+
+        let score_svg = score_progression_svg(&game, "Home Team", "Away Team").unwrap();
+        assert!(score_svg.contains(
+            "P1 J1 — Total: Home Team 4–0 Away Team — Jam: 4–0 — Home jammer: 12 Alice → 11 Bob — Away jammer: 7 Carol"
+        ));
+        assert!(score_svg.contains(
+            "P1 J2 — Total: Home Team 4–3 Away Team — Jam: 0–3 — Home jammer: 11 Bob — Away jammer: 7 Carol"
+        ));
+        assert_eq!(score_svg.matches(r#"class="flow-jam-hover""#).count(), 2);
+
+        let jam_svg = jam_margin_svg(&game, "Home Team", "Away Team").unwrap();
+        assert!(jam_svg.contains("P1 J2 — Total: Home Team 4–3 Away Team — Jam: 0–3"));
+        assert_eq!(jam_svg.matches(r#"class="flow-jam-hover""#).count(), 2);
     }
 
     #[test]

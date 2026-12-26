@@ -18,7 +18,6 @@
   .chart-legend .swatch { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; border-radius: 2px; vertical-align: -0.08em; }
   .swatch-home { background: var(--accent); }
   .swatch-away { background: var(--link); }
-  .chart-note { margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.8rem; }
   .flow-grid { stroke: var(--border); stroke-width: 1; }
   .flow-axis { stroke: var(--border); stroke-width: 1; }
   .flow-zero { stroke: var(--muted); stroke-width: 1; }
@@ -54,10 +53,8 @@
   <span><span class="swatch swatch-away" aria-hidden="true"></span>{{ away.title }}</span>
 </div>
 <div class="chart-scroll">{{ score_chart | safe }}</div>
-<p class="chart-note">Cumulative score by jam; the shaded band is the running point differential. The dashed line marks halftime.</p>
 <h3>Jam by Jam</h3>
 <div class="chart-scroll">{{ jam_chart | safe }}</div>
-<p class="chart-note">Bars show each jam's point margin, centered on zero. In the lead strip, the top row is the home team and the bottom row the away team.</p>
 {% endif %}
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1rem 0">
