@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use crate::models::{GameData, Penalty, Side, SideStats, Skater};
+use crate::web::charts;
 use crate::web::{AppState, error::AppError};
 use axum::extract::{Path, State};
 use axum::response::Html;
@@ -216,6 +217,14 @@ pub async fn handle(
         }
     };
 
+    let (score_chart, jam_chart) = match detail.as_ref() {
+        Some(d) => (
+            charts::score_progression_svg(&d.game, &home.title, &away.title),
+            charts::jam_margin_svg(&d.game, &home.title, &away.title),
+        ),
+        None => (None, None),
+    };
+
     let tmpl = state.env.get_template("game.html")?;
     let html = tmpl.render(minijinja::context! {
         wftda_game_id,
@@ -223,6 +232,8 @@ pub async fn handle(
         home,
         away,
         detail,
+        score_chart,
+        jam_chart,
     })?;
     Ok(Html(html))
 }

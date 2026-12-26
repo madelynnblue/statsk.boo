@@ -1,4 +1,5 @@
 pub mod cache;
+pub mod charts;
 pub mod error;
 pub mod handlers;
 
@@ -101,6 +102,30 @@ mod tests {
         for href in ["/favicon.svg", "/apple-touch-icon.png"] {
             assert!(html.contains(href), "base.html should link {href}");
         }
+    }
+
+    #[test]
+    fn game_template_renders_chart_svg_verbatim() {
+        let env = build_template_env();
+        let home = minijinja::context! { title => "Home", score => 1, path => "home" };
+        let away = minijinja::context! { title => "Away", score => 0, path => "away" };
+        let score_chart = r#"<svg class="chart-test"><title>Score</title></svg>"#;
+        let jam_chart = r#"<svg class="chart-test jam"><title>Jams</title></svg>"#;
+        let html = env
+            .get_template("game.html")
+            .unwrap()
+            .render(minijinja::context! {
+                wftda_game_id => 1,
+                date => "2026-01-01",
+                home,
+                away,
+                score_chart,
+                jam_chart,
+            })
+            .unwrap();
+        assert!(html.contains(r#"<svg class="chart-test">"#));
+        assert!(html.contains(r#"<svg class="chart-test jam">"#));
+        assert!(!html.contains("&lt;svg"));
     }
 
     #[tokio::test]

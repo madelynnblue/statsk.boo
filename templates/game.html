@@ -12,6 +12,26 @@
   .summary thead th:nth-child(1), .summary thead th:nth-child(2) { z-index: 3; background: var(--th-bg); }
   .hl { background: var(--hl); }
   thead .hl { background: var(--hl-head); }
+  .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0.75rem 0 1.25rem; }
+  .chart-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; font-family: inherit; }
+  .chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }
+  .chart-legend .swatch { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; border-radius: 2px; vertical-align: -0.08em; }
+  .swatch-home { background: var(--accent); }
+  .swatch-away { background: var(--link); }
+  .chart-note { margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.8rem; }
+  .flow-grid { stroke: var(--border); stroke-width: 1; }
+  .flow-axis { stroke: var(--border); stroke-width: 1; }
+  .flow-zero { stroke: var(--muted); stroke-width: 1; }
+  .flow-label { fill: var(--muted); font-size: 9px; }
+  .flow-halftime { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+  .flow-line-home { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow-line-away { fill: none; stroke: var(--link); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow-area-home { fill: var(--accent); opacity: 0.16; }
+  .flow-area-away { fill: var(--link); opacity: 0.16; }
+  .flow-diff-line { fill: none; stroke: var(--fg); stroke-width: 1.2; opacity: 0.55; }
+  .flow-bar-home, .flow-lead-home { fill: var(--accent); }
+  .flow-bar-away, .flow-lead-away { fill: var(--link); }
+  .flow-strip-bg { fill: var(--card-bg); }
 </style>
 <h1>{{ home.title }} vs {{ away.title }}</h1>
 <p>
@@ -26,6 +46,19 @@
 </p>
 
 <h2>Final Score: {{ home.score }}–{{ away.score }}</h2>
+
+{% if score_chart %}
+<h2>Game Flow</h2>
+<div class="chart-legend">
+  <span><span class="swatch swatch-home" aria-hidden="true"></span>{{ home.title }}</span>
+  <span><span class="swatch swatch-away" aria-hidden="true"></span>{{ away.title }}</span>
+</div>
+<div class="chart-scroll">{{ score_chart | safe }}</div>
+<p class="chart-note">Cumulative score by jam; the shaded band is the running point differential. The dashed line marks halftime.</p>
+<h3>Jam by Jam</h3>
+<div class="chart-scroll">{{ jam_chart | safe }}</div>
+<p class="chart-note">Bars show each jam's point margin, centered on zero. In the lead strip, the top row is the home team and the bottom row the away team.</p>
+{% endif %}
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1rem 0">
   <div>
