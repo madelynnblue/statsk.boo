@@ -135,7 +135,7 @@ fn jammer_display(
     names: &HashMap<&str, &str>,
 ) -> Option<String> {
     let label = |number: &str| match names.get(number) {
-        Some(name) => format!("{number} {name}"),
+        Some(name) => name.to_string(),
         None => number.to_string(),
     };
     match (jammer, star_pass) {
@@ -146,23 +146,6 @@ fn jammer_display(
         (None, Some(star_pass)) => Some(label(star_pass)),
         (None, None) => None,
     }
-}
-
-fn jam_title(flow: &Flow, index: usize, home_label: &str, away_label: &str) -> String {
-    let jam = &flow.jams[index];
-    format!(
-        "P{} J{} — Total: {} {}–{} {} — Jam: {}–{} — Home jammer: {} — Away jammer: {}",
-        jam.period,
-        jam.number,
-        home_label,
-        flow.home_cum[index + 1],
-        flow.away_cum[index + 1],
-        away_label,
-        jam.home_points,
-        jam.away_points,
-        jam.home_jammer.as_deref().unwrap_or("—"),
-        jam.away_jammer.as_deref().unwrap_or("—"),
-    )
 }
 
 /// Cumulative home and away scores by jam, with the running differential
@@ -360,15 +343,7 @@ pub fn score_progression_svg(
     }
 
     write_jam_axis(&mut out, &flow, n, DIFF_BOTTOM, SCORE_LABEL_Y);
-    write_jam_hover_targets(
-        &mut out,
-        &flow,
-        n,
-        SCORE_TOP,
-        DIFF_BOTTOM,
-        home_label,
-        away_label,
-    );
+    write_jam_hover_targets(&mut out, &flow, n, SCORE_TOP, DIFF_BOTTOM);
     out.push_str("</svg>");
     Some(out)
 }
@@ -522,8 +497,6 @@ pub fn jam_margin_svg(game: &GameData, home_label: &str, away_label: &str) -> Op
         n,
         BARS_TOP,
         LEAD_AWAY_TOP + LEAD_ROW_HEIGHT,
-        home_label,
-        away_label,
     );
     out.push_str("</svg>");
     Some(out)
@@ -532,7 +505,7 @@ pub fn jam_margin_svg(game: &GameData, home_label: &str, away_label: &str) -> Op
 fn svg_opening(height: f64, label: &str) -> String {
     let label = escape(label);
     format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{label}"><title>{label}</title>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{label}">"#
     )
 }
 
@@ -592,27 +565,24 @@ fn write_jam_axis(out: &mut String, flow: &Flow, jam_count: usize, tick_top: f64
     }
 }
 
-/// Transparent targets over each jam's column provide native hover tooltips
-/// via SVG `<title>`, with no JavaScript. `top` and `bottom` are the vertical
-/// extent of the chart area the target should cover.
-fn write_jam_hover_targets(
-    out: &mut String,
-    flow: &Flow,
-    jam_count: usize,
-    top: f64,
-    bottom: f64,
-    home_label: &str,
-    away_label: &str,
-) {
+/// Transparent targets over each jam's column carry the jammer names and points
+/// used by the small hover-tooltip script in `game.html`. `top` and `bottom`
+/// are the vertical extent of the chart area the target should cover.
+fn write_jam_hover_targets(out: &mut String, flow: &Flow, jam_count: usize, top: f64, bottom: f64) {
     for index in 0..flow.jams.len() {
         let x0 = x_at(index, jam_count);
         let x1 = x_at(index + 1, jam_count);
-        let title = escape(&jam_title(flow, index, home_label, away_label));
+        let jam = &flow.jams[index];
+        let jam_label = format!("P{} J{}", jam.period, jam.number);
+        let home_jammer = escape(jam.home_jammer.as_deref().unwrap_or("—"));
+        let away_jammer = escape(jam.away_jammer.as_deref().unwrap_or("—"));
         write!(
             out,
-            r#"<rect class="flow-jam-hover" x="{x0:.1}" y="{top:.1}" width="{:.1}" height="{:.1}" fill="none" pointer-events="all"><title>{title}</title></rect>"#,
+            r#"<rect class="flow-jam-hover" x="{x0:.1}" y="{top:.1}" width="{:.1}" height="{:.1}" fill="none" pointer-events="all" data-jam-label="{jam_label}" data-home-jammer="{home_jammer}" data-home-points="{}" data-away-jammer="{away_jammer}" data-away-points="{}"/>"#,
             x1 - x0,
-            bottom - top
+            bottom - top,
+            jam.home_points,
+            jam.away_points
         )
         .unwrap();
     }
@@ -814,7 +784,7 @@ mod tests {
     }
 
     #[test]
-    fn jam_hover_text_includes_totals_and_jammers() {
+    fn jam_hover_targets_include_jammer_names_and_points() {
         let mut game = game(vec![vec![
             jam(1, 4, 0, true, false),
             jam(2, 0, 3, false, true),
@@ -841,15 +811,18 @@ mod tests {
 
         let score_svg = score_progression_svg(&game, "Home Team", "Away Team").unwrap();
         assert!(score_svg.contains(
-            "P1 J1 — Total: Home Team 4–0 Away Team — Jam: 4–0 — Home jammer: 12 Alice → 11 Bob — Away jammer: 7 Carol"
+            r#"data-jam-label="P1 J1" data-home-jammer="Alice → Bob" data-home-points="4" data-away-jammer="Carol" data-away-points="0""#
         ));
         assert!(score_svg.contains(
-            "P1 J2 — Total: Home Team 4–3 Away Team — Jam: 0–3 — Home jammer: 11 Bob — Away jammer: 7 Carol"
+            r#"data-jam-label="P1 J2" data-home-jammer="Bob" data-home-points="0" data-away-jammer="Carol" data-away-points="3""#
         ));
+        assert!(!score_svg.contains("<title"));
         assert_eq!(score_svg.matches(r#"class="flow-jam-hover""#).count(), 2);
 
         let jam_svg = jam_margin_svg(&game, "Home Team", "Away Team").unwrap();
-        assert!(jam_svg.contains("P1 J2 — Total: Home Team 4–3 Away Team — Jam: 0–3"));
+        assert!(jam_svg.contains(
+            r#"data-jam-label="P1 J2" data-home-jammer="Bob" data-home-points="0" data-away-jammer="Carol" data-away-points="3""#
+        ));
         assert_eq!(jam_svg.matches(r#"class="flow-jam-hover""#).count(), 2);
     }
 

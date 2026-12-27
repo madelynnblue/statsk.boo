@@ -168,6 +168,60 @@
   .flow-strip-bg {
     fill: var(--card-bg);
   }
+
+  .chart-tooltip {
+    position: fixed;
+    z-index: 100;
+    display: grid;
+    gap: 0.15rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card-bg);
+    color: var(--fg);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  }
+
+  .chart-tooltip[hidden] {
+    display: none;
+  }
+
+  .chart-tooltip-jam {
+    font-weight: 600;
+  }
+
+  .chart-tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .chart-tooltip-row::before {
+    content: "";
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+  }
+
+  .chart-tooltip-home::before {
+    background: var(--accent);
+  }
+
+  .chart-tooltip-away::before {
+    background: var(--link);
+  }
+
+  .chart-tooltip-points {
+    margin-left: auto;
+    padding-left: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
 </style>
 <h1>{{ home.title }} vs {{ away.title }}</h1>
 <p>
@@ -195,12 +249,70 @@
 <div class="chart-scroll">{{ score_chart | safe }}</div>
 <h3>Jam by Jam</h3>
 <div class="chart-scroll">{{ jam_chart | safe }}</div>
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
+<script>
+  (() => {
+    const tooltip = document.getElementById("chart-tooltip");
+    if (!tooltip) {
+      return;
+    }
+
+    function moveTooltip(event) {
+      const gap = 12;
+      const tooltipRect = tooltip.getBoundingClientRect();
+      let x = event.clientX + gap;
+      let y = event.clientY + gap;
+      if (x + tooltipRect.width > window.innerWidth - gap) {
+        x = event.clientX - tooltipRect.width - gap;
+      }
+      if (y + tooltipRect.height > window.innerHeight - gap) {
+        y = event.clientY - tooltipRect.height - gap;
+      }
+      tooltip.style.left = `${Math.max(gap, x)}px`;
+      tooltip.style.top = `${Math.max(gap, y)}px`;
+    }
+
+    function showTooltip(target, event) {
+      tooltip.replaceChildren();
+      const jam = document.createElement("div");
+      jam.className = "chart-tooltip-jam";
+      jam.textContent = target.dataset.jamLabel || "";
+      tooltip.append(jam);
+      for (const side of ["home", "away"]) {
+        const row = document.createElement("div");
+        row.className = `chart-tooltip-row chart-tooltip-${side}`;
+        const name = document.createElement("span");
+        name.textContent = target.dataset[`${side}Jammer`] || "—";
+        const points = document.createElement("span");
+        points.className = "chart-tooltip-points";
+        points.textContent = target.dataset[`${side}Points`] || "0";
+        row.append(name, points);
+        tooltip.append(row);
+      }
+      tooltip.hidden = false;
+      moveTooltip(event);
+    }
+
+    function hideTooltip() {
+      tooltip.hidden = true;
+    }
+
+    for (const target of document.querySelectorAll(".flow-jam-hover")) {
+      target.addEventListener("pointerenter", (event) => showTooltip(target, event));
+      target.addEventListener("pointermove", moveTooltip);
+      target.addEventListener("pointerleave", hideTooltip);
+      target.addEventListener("pointercancel", hideTooltip);
+    }
+
+    window.addEventListener("scroll", hideTooltip, true);
+    window.addEventListener("resize", hideTooltip);
+  })();
+</script>
 {% endif %}
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1rem 0">
   <div>
-    <h3><a href="/team/{{ home.path }}">{{ home.title }}</a>{% if detail and detail.game.home.color %} · {{
-      detail.game.home.color }}{% endif %}</h3>
+    <h3><a href="/team/{{ home.path }}">{{ home.title }}</a></h3>
     {% if detail %}
     <table>
       <thead>
@@ -223,8 +335,7 @@
     {% endif %}
   </div>
   <div>
-    <h3><a href="/team/{{ away.path }}">{{ away.title }}</a>{% if detail and detail.game.away.color %} · {{
-      detail.game.away.color }}{% endif %}</h3>
+    <h3><a href="/team/{{ away.path }}">{{ away.title }}</a></h3>
     {% if detail %}
     <table>
       <thead>
