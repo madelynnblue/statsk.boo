@@ -10,28 +10,48 @@
 
 <h2>Record</h2>
 <div class="stats-grid">
-  <div class="stat-card"><div class="stat">{{ record.wins }}</div><div class="stat-label">Wins</div></div>
-  <div class="stat-card"><div class="stat">{{ record.losses }}</div><div class="stat-label">Losses</div></div>
-  {% if record.ties > 0 %}<div class="stat-card"><div class="stat">{{ record.ties }}</div><div class="stat-label">Ties</div></div>{% endif %}
+  <div class="stat-card">
+    <div class="stat">{{ record.wins }}</div>
+    <div class="stat-label">Wins</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat">{{ record.losses }}</div>
+    <div class="stat-label">Losses</div>
+  </div>
+  {% if record.ties > 0 %}<div class="stat-card">
+    <div class="stat">{{ record.ties }}</div>
+    <div class="stat-label">Ties</div>
+  </div>{% endif %}
 </div>
 
 <h2>Game History</h2>
 {% if games %}
 <table>
-  <thead><tr><th>Date</th><th>Opponent</th><th>Score</th><th>Result</th><th>Links</th></tr></thead>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Opponent</th>
+      <th>Score</th>
+      <th>Result</th>
+      <th>Links</th>
+    </tr>
+  </thead>
   <tbody>
-  {% for g in games %}
+    {% for g in games %}
     <tr>
       <td><a href="/game/{{ g.game_id }}">{{ g.date }}</a></td>
-      <td><a href="/team/{{ g.opponent_path }}">{{ g.opponent_title }}</a>{% if g.opponent_slug %}<br><small><a href="https://stats.wftda.com/team/{{ g.opponent_slug }}" target="_blank">WFTDA</a></small>{% endif %}</td>
+      <td><a href="/team/{{ g.opponent_path }}">{{ g.opponent_title }}</a>{% if g.opponent_slug %}<br><small><a
+            href="https://stats.wftda.com/team/{{ g.opponent_slug }}" target="_blank">WFTDA</a></small>{% endif %}</td>
       <td>{{ g.our_score }}–{{ g.their_score }}</td>
       <td><strong>{{ g.result }}</strong></td>
       <td>
         <a href="https://stats.wftda.com/games/{{ g.game_id }}" target="_blank">WFTDA</a>
-        {%- if g.statsbook_drive_file_id %} · <a href="https://drive.google.com/file/d/{{ g.statsbook_drive_file_id }}/view" target="_blank">StatsBook</a>{% endif %}
+        {%- if g.statsbook_drive_file_id %} · <a
+          href="https://drive.google.com/file/d/{{ g.statsbook_drive_file_id }}/view" target="_blank">StatsBook</a>{%
+        endif %}
       </td>
     </tr>
-  {% endfor %}
+    {% endfor %}
   </tbody>
 </table>
 {% else %}

@@ -1,0 +1,16 @@
+{
+  "name": "statskboo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "format:html": "node scripts/format-html.mjs",
+    "format:shell": "node scripts/format-shell.mjs",
+    "check:html": "node scripts/format-html.mjs --check",
+    "check:shell": "node scripts/format-shell.mjs --check"
+  },
+  "devDependencies": {
+    "@wasm-fmt/shfmt": "0.3.0",
+    "prettier": "3.10.3",
+    "vscode-html-languageservice": "5.6.2"
+  }
+}

@@ -1,0 +1,15 @@
+# Formatter-managed by other tools
+templates/
+package-lock.json
+
+# Build artifacts and source-control metadata
+.git/
+.jj/
+.sqlx/
+.worktrees/
+node_modules/
+target/
+target-ra/
+
+# Local, untracked working notes
+docs/

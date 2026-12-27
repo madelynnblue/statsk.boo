@@ -6,9 +6,9 @@
 {% if teams %}
 <h2>Teams</h2>
 <ul>
-{% for team in teams %}
+  {% for team in teams %}
   <li><a href="/team/{{ team.slug }}">{{ team.title }}</a></li>
-{% endfor %}
+  {% endfor %}
 </ul>
 {% else %}
 <p>No teams found.</p>

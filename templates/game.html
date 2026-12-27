@@ -2,46 +2,186 @@
 {% block title %}{{ home.title }} vs {{ away.title }}{% endblock %}
 {% block content %}
 <style>
-  table.summary th, table.summary td { padding: 1px 3px; border: 1px solid var(--border); }
-  table.summary thead th { writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); white-space: nowrap; }
-  .summary-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .summary th:nth-child(1), .summary td:nth-child(1) { position: sticky; left: 0; z-index: 2; background: var(--sticky-bg); }
-  .summary th:nth-child(2), .summary td:nth-child(2) { position: sticky; left: 2.8em; z-index: 2; background: var(--sticky-bg); }
+  table.summary th,
+  table.summary td {
+    padding: 1px 3px;
+    border: 1px solid var(--border);
+  }
+
+  table.summary thead th {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  .summary-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .summary th:nth-child(1),
+  .summary td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--sticky-bg);
+  }
+
+  .summary th:nth-child(2),
+  .summary td:nth-child(2) {
+    position: sticky;
+    left: 2.8em;
+    z-index: 2;
+    background: var(--sticky-bg);
+  }
+
   .summary tbody tr:nth-child(even) td:nth-child(1),
-  .summary tbody tr:nth-child(even) td:nth-child(2) { background: var(--tr-even); }
-  .summary thead th:nth-child(1), .summary thead th:nth-child(2) { z-index: 3; background: var(--th-bg); }
-  .hl { background: var(--hl); }
-  thead .hl { background: var(--hl-head); }
-  .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0.75rem 0 1.25rem; }
-  .chart-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; font-family: inherit; }
-  .chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }
-  .chart-legend .swatch { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; border-radius: 2px; vertical-align: -0.08em; }
-  .swatch-home { background: var(--accent); }
-  .swatch-away { background: var(--link); }
-  .flow-grid { stroke: var(--border); stroke-width: 1; }
-  .flow-axis { stroke: var(--border); stroke-width: 1; }
-  .flow-zero { stroke: var(--muted); stroke-width: 1; }
-  .flow-label { fill: var(--muted); font-size: 9px; }
-  .flow-halftime { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
-  .flow-line-home { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .flow-line-away { fill: none; stroke: var(--link); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .flow-area-home { fill: var(--accent); opacity: 0.16; }
-  .flow-area-away { fill: var(--link); opacity: 0.16; }
-  .flow-diff-line { fill: none; stroke: var(--fg); stroke-width: 1.2; opacity: 0.55; }
-  .flow-bar-home, .flow-lead-home { fill: var(--accent); }
-  .flow-bar-away, .flow-lead-away { fill: var(--link); }
-  .flow-strip-bg { fill: var(--card-bg); }
+  .summary tbody tr:nth-child(even) td:nth-child(2) {
+    background: var(--tr-even);
+  }
+
+  .summary thead th:nth-child(1),
+  .summary thead th:nth-child(2) {
+    z-index: 3;
+    background: var(--th-bg);
+  }
+
+  .hl {
+    background: var(--hl);
+  }
+
+  thead .hl {
+    background: var(--hl-head);
+  }
+
+  .chart-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0.75rem 0 1.25rem;
+  }
+
+  .chart-scroll svg {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+    font-family: inherit;
+  }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.25rem;
+    margin: 0.5rem 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .chart-legend .swatch {
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-right: 0.4em;
+    border-radius: 2px;
+    vertical-align: -0.08em;
+  }
+
+  .swatch-home {
+    background: var(--accent);
+  }
+
+  .swatch-away {
+    background: var(--link);
+  }
+
+  .flow-grid {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+
+  .flow-axis {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+
+  .flow-zero {
+    stroke: var(--muted);
+    stroke-width: 1;
+  }
+
+  .flow-label {
+    fill: var(--muted);
+    font-size: 9px;
+  }
+
+  .flow-halftime {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  .flow-line-home {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .flow-line-away {
+    fill: none;
+    stroke: var(--link);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .flow-area-home {
+    fill: var(--accent);
+    opacity: 0.16;
+  }
+
+  .flow-area-away {
+    fill: var(--link);
+    opacity: 0.16;
+  }
+
+  .flow-diff-line {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.2;
+    opacity: 0.55;
+  }
+
+  .flow-bar-home,
+  .flow-lead-home {
+    fill: var(--accent);
+  }
+
+  .flow-bar-away,
+  .flow-lead-away {
+    fill: var(--link);
+  }
+
+  .flow-strip-bg {
+    fill: var(--card-bg);
+  }
 </style>
 <h1>{{ home.title }} vs {{ away.title }}</h1>
 <p>
   <a href="https://stats.wftda.com/games/{{ wftda_game_id }}" target="_blank">View on stats.wftda.com</a>
-  {%- if detail %} · <a href="https://drive.google.com/file/d/{{ detail.drive_file_id }}/view" target="_blank">View statsbook on Google Drive</a>{% endif %}
+  {%- if detail %} · <a href="https://drive.google.com/file/d/{{ detail.drive_file_id }}/view" target="_blank">View
+    statsbook on Google Drive</a>{% endif %}
 </p>
 <p>
   {{ date }}
-  {% if detail and detail.game.venue.name %} · <a href="/search?q={{ detail.game.venue.name | urlencode }}">{{ detail.game.venue.name }}</a>{% endif %}
+  {% if detail and detail.game.venue.name %} · <a href="/search?q={{ detail.game.venue.name | urlencode }}">{{
+    detail.game.venue.name }}</a>{% endif %}
   {%- if detail and detail.game.venue.city %}, {{ detail.game.venue.city }}{% endif %}
-  {% if detail and detail.game.tournament %} · <a href="/search?q={{ detail.game.tournament | urlencode }}">{{ detail.game.tournament }}</a>{% endif %}
+  {% if detail and detail.game.tournament %} · <a href="/search?q={{ detail.game.tournament | urlencode }}">{{
+    detail.game.tournament }}</a>{% endif %}
 </p>
 
 <h2>Final Score: {{ home.score }}–{{ away.score }}</h2>
@@ -59,33 +199,49 @@
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1rem 0">
   <div>
-    <h3><a href="/team/{{ home.path }}">{{ home.title }}</a>{% if detail and detail.game.home.color %} · {{ detail.game.home.color }}{% endif %}</h3>
+    <h3><a href="/team/{{ home.path }}">{{ home.title }}</a>{% if detail and detail.game.home.color %} · {{
+      detail.game.home.color }}{% endif %}</h3>
     {% if detail %}
     <table>
-      <thead><tr><th>#</th><th>Name</th></tr></thead>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+        </tr>
+      </thead>
       <tbody>
-      {% for s in detail.home_skaters %}
+        {% for s in detail.home_skaters %}
         <tr>
           <td>{{ s.number }}</td>
-          <td>{% if detail.home_wftda_team_id %}<a href="/player?team={{ detail.home_wftda_team_id }}&name={{ s.name | urlencode }}&number={{ s.number | urlencode }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</td>
+          <td>{% if detail.home_wftda_team_id %}<a
+              href="/player?team={{ detail.home_wftda_team_id }}&name={{ s.name | urlencode }}&number={{ s.number | urlencode }}">{{
+              s.name }}</a>{% else %}{{ s.name }}{% endif %}</td>
         </tr>
-      {% endfor %}
+        {% endfor %}
       </tbody>
     </table>
     {% endif %}
   </div>
   <div>
-    <h3><a href="/team/{{ away.path }}">{{ away.title }}</a>{% if detail and detail.game.away.color %} · {{ detail.game.away.color }}{% endif %}</h3>
+    <h3><a href="/team/{{ away.path }}">{{ away.title }}</a>{% if detail and detail.game.away.color %} · {{
+      detail.game.away.color }}{% endif %}</h3>
     {% if detail %}
     <table>
-      <thead><tr><th>#</th><th>Name</th></tr></thead>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+        </tr>
+      </thead>
       <tbody>
-      {% for s in detail.away_skaters %}
+        {% for s in detail.away_skaters %}
         <tr>
           <td>{{ s.number }}</td>
-          <td>{% if detail.away_wftda_team_id %}<a href="/player?team={{ detail.away_wftda_team_id }}&name={{ s.name | urlencode }}&number={{ s.number | urlencode }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</td>
+          <td>{% if detail.away_wftda_team_id %}<a
+              href="/player?team={{ detail.away_wftda_team_id }}&name={{ s.name | urlencode }}&number={{ s.number | urlencode }}">{{
+              s.name }}</a>{% else %}{{ s.name }}{% endif %}</td>
         </tr>
-      {% endfor %}
+        {% endfor %}
       </tbody>
     </table>
     {% endif %}
@@ -104,26 +260,42 @@
     </tr>
     <tr>
       <th>#</th>
-      <th>Jammer</th><th>Lead</th><th>Pts</th><th>Pivot</th><th>Blockers</th>
-      <th>Jammer</th><th>Lead</th><th>Pts</th><th>Pivot</th><th>Blockers</th>
+      <th>Jammer</th>
+      <th>Lead</th>
+      <th>Pts</th>
+      <th>Pivot</th>
+      <th>Blockers</th>
+      <th>Jammer</th>
+      <th>Lead</th>
+      <th>Pts</th>
+      <th>Pivot</th>
+      <th>Blockers</th>
     </tr>
   </thead>
   <tbody>
-  {% for jam in period.jams %}
+    {% for jam in period.jams %}
     <tr>
       <td>{{ jam.number }}</td>
-      <td>{{ detail.home_names[jam.home.jammer] | default(jam.home.jammer | default("-")) }}{% if jam.home.star_pass_jammer %} → {{ detail.home_names[jam.home.star_pass_jammer] | default(jam.home.star_pass_jammer) }}{% endif %}</td>
+      <td>{{ detail.home_names[jam.home.jammer] | default(jam.home.jammer | default("-")) }}{% if
+        jam.home.star_pass_jammer %} → {{ detail.home_names[jam.home.star_pass_jammer] |
+        default(jam.home.star_pass_jammer) }}{% endif %}</td>
       <td>{% if jam.home.lead %}L{% endif %}{% if jam.home.lost %}X{% endif %}{% if jam.home.called %}C{% endif %}</td>
       <td>{{ jam.home.score }}</td>
-      <td>{% for e in jam.home.lineup %}{% if e.position == "pivot" %}{{ detail.home_names[e.number] | default(e.number) }}{% endif %}{% endfor %}</td>
-      <td>{% for e in jam.home.lineup %}{% if e.position == "blocker" %}{{ detail.home_names[e.number] | default(e.number) }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
-      <td>{{ detail.away_names[jam.away.jammer] | default(jam.away.jammer | default("-")) }}{% if jam.away.star_pass_jammer %} → {{ detail.away_names[jam.away.star_pass_jammer] | default(jam.away.star_pass_jammer) }}{% endif %}</td>
+      <td>{% for e in jam.home.lineup %}{% if e.position == "pivot" %}{{ detail.home_names[e.number] | default(e.number)
+        }}{% endif %}{% endfor %}</td>
+      <td>{% for e in jam.home.lineup %}{% if e.position == "blocker" %}{{ detail.home_names[e.number] |
+        default(e.number) }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
+      <td>{{ detail.away_names[jam.away.jammer] | default(jam.away.jammer | default("-")) }}{% if
+        jam.away.star_pass_jammer %} → {{ detail.away_names[jam.away.star_pass_jammer] |
+        default(jam.away.star_pass_jammer) }}{% endif %}</td>
       <td>{% if jam.away.lead %}L{% endif %}{% if jam.away.lost %}X{% endif %}{% if jam.away.called %}C{% endif %}</td>
       <td>{{ jam.away.score }}</td>
-      <td>{% for e in jam.away.lineup %}{% if e.position == "pivot" %}{{ detail.away_names[e.number] | default(e.number) }}{% endif %}{% endfor %}</td>
-      <td>{% for e in jam.away.lineup %}{% if e.position == "blocker" %}{{ detail.away_names[e.number] | default(e.number) }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
+      <td>{% for e in jam.away.lineup %}{% if e.position == "pivot" %}{{ detail.away_names[e.number] | default(e.number)
+        }}{% endif %}{% endfor %}</td>
+      <td>{% for e in jam.away.lineup %}{% if e.position == "blocker" %}{{ detail.away_names[e.number] |
+        default(e.number) }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
     </tr>
-  {% endfor %}
+    {% endfor %}
   </tbody>
 </table>
 {% endfor %}
@@ -133,129 +305,165 @@
 {% macro intz(val) %}{% if val is not none and val != 0 %}{{ val }}{% endif %}{% endmacro %}
 
 {% macro summary_table(players, totals=none) %}
-  <table class="summary" style="width:100%;border-collapse:collapse;font-size:0.65em;white-space:nowrap">
-    <thead><tr>
-      <th>#</th><th>Name</th><th>JAMMER</th><th>PIVOT</th><th>BLOCKER</th><th class="hl">TOTAL</th>
-      <th class="hl">% JAMS SKATED</th><th class="hl">POINTS</th><th class="hl">PPJ</th><th>LOST</th><th class="hl">LEAD</th>
-      <th>CALLED</th><th>NO INITIAL TRIP</th><th>STAR PASSES RECEIVED</th><th class="hl">LEAD %</th>
-      <th>LEAD +/-</th><th>AVERAGE LEAD +/-</th><th>PTS FOR</th><th>PTS AGAINST</th>
-      <th class="hl">TOTAL +/-</th><th>JAMMER +/-</th><th>AVERAGE JAMMER +/-</th>
-      <th>PIVOT +/-</th><th>AVERAGE PIVOT +/-</th><th>BLOCK +/-</th>
-      <th>AVERAGE BLOCKER +/-</th><th>PACK +/-</th><th>AVERAGE PACK +/-</th>
-      <th class="hl">AVG +/-</th><th>VTAR PTS FOR</th><th>VTAR PTS AGAINST</th>
-      <th class="hl">VTAR TOTAL +/-</th><th>VTAR JAMMER AVG +/-</th><th>VTAR PIVOT AVG +/-</th>
-      <th>VTAR BLOCKER AVG +/-</th><th>VTAR PACK AVG +/-</th>
-      <th class="hl">TOTAL VTAR AVG +/-</th><th class="hl">SKATERS PENALTY COUNT</th>
-    </tr></thead>
-    <tbody>
+<table class="summary" style="width:100%;border-collapse:collapse;font-size:0.65em;white-space:nowrap">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Name</th>
+      <th>JAMMER</th>
+      <th>PIVOT</th>
+      <th>BLOCKER</th>
+      <th class="hl">TOTAL</th>
+      <th class="hl">% JAMS SKATED</th>
+      <th class="hl">POINTS</th>
+      <th class="hl">PPJ</th>
+      <th>LOST</th>
+      <th class="hl">LEAD</th>
+      <th>CALLED</th>
+      <th>NO INITIAL TRIP</th>
+      <th>STAR PASSES RECEIVED</th>
+      <th class="hl">LEAD %</th>
+      <th>LEAD +/-</th>
+      <th>AVERAGE LEAD +/-</th>
+      <th>PTS FOR</th>
+      <th>PTS AGAINST</th>
+      <th class="hl">TOTAL +/-</th>
+      <th>JAMMER +/-</th>
+      <th>AVERAGE JAMMER +/-</th>
+      <th>PIVOT +/-</th>
+      <th>AVERAGE PIVOT +/-</th>
+      <th>BLOCK +/-</th>
+      <th>AVERAGE BLOCKER +/-</th>
+      <th>PACK +/-</th>
+      <th>AVERAGE PACK +/-</th>
+      <th class="hl">AVG +/-</th>
+      <th>VTAR PTS FOR</th>
+      <th>VTAR PTS AGAINST</th>
+      <th class="hl">VTAR TOTAL +/-</th>
+      <th>VTAR JAMMER AVG +/-</th>
+      <th>VTAR PIVOT AVG +/-</th>
+      <th>VTAR BLOCKER AVG +/-</th>
+      <th>VTAR PACK AVG +/-</th>
+      <th class="hl">TOTAL VTAR AVG +/-</th>
+      <th class="hl">SKATERS PENALTY COUNT</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for p in players %}
-      <tr>
-        <td>{{ p.number }}</td>
-        <td>{{ p.name }}</td>
-        <td>{{ p.jams_jammer | default("") }}</td>
-        <td>{{ p.jams_pivot | default("") }}</td>
-        <td>{{ p.jams_blocker | default("") }}</td>
-        <td class="hl">{{ p.jams_total | default("") }}</td>
-        <td class="hl">{% if p.jams_pct is not none %}{{ "%.0f" | format(p.jams_pct * 100) }}%{% endif %}</td>
-        <td class="hl">{{ intz(p.jammer_points) }}</td>
-        <td class="hl">{{ fmt2(p.ppj) }}</td>
-        <td>{{ intz(p.lost) }}</td>
-        <td class="hl">{{ intz(p.lead) }}</td>
-        <td>{{ intz(p.called) }}</td>
-        <td>{{ intz(p.no_initial_trip) }}</td>
-        <td>{{ intz(p.star_passes) }}</td>
-        <td class="hl">{{ fmtpct(p.lead_pct) }}</td>
-        <td>{{ intz(p.lead_plus_minus) }}</td>
-        <td>{{ fmt2(p.avg_lead_plus_minus) }}</td>
-        <td>{{ intz(p.pts_for) }}</td>
-        <td>{{ intz(p.pts_against) }}</td>
-        <td class="hl">{{ intz(p.plus_minus) }}</td>
-        <td>{{ intz(p.jammer_plus_minus) }}</td>
-        <td>{{ fmt2(p.avg_jammer_plus_minus) }}</td>
-        <td>{{ intz(p.pivot_plus_minus) }}</td>
-        <td>{{ fmt2(p.avg_pivot_plus_minus) }}</td>
-        <td>{{ intz(p.block_plus_minus) }}</td>
-        <td>{{ fmt2(p.avg_block_plus_minus) }}</td>
-        <td>{{ intz(p.pack_plus_minus) }}</td>
-        <td>{{ fmt2(p.avg_pack_plus_minus) }}</td>
-        <td class="hl">{{ fmt2(p.avg_plus_minus) }}</td>
-        <td>{{ fmt2(p.vtar_pts_for) }}</td>
-        <td>{{ fmt2(p.vtar_pts_against) }}</td>
-        <td class="hl">{{ fmt2(p.vtar_total_plus_minus) }}</td>
-        <td>{{ fmt2(p.vtar_jammer_avg_plus_minus) }}</td>
-        <td>{{ fmt2(p.vtar_pivot_avg_plus_minus) }}</td>
-        <td>{{ fmt2(p.vtar_blocker_avg_plus_minus) }}</td>
-        <td>{{ fmt2(p.vtar_pack_avg_plus_minus) }}</td>
-        <td class="hl">{{ fmt2(p.total_vtar_avg_plus_minus) }}</td>
-        <td class="hl">{{ intz(p.penalty_count) }}</td>
-      </tr>
+    <tr>
+      <td>{{ p.number }}</td>
+      <td>{{ p.name }}</td>
+      <td>{{ p.jams_jammer | default("") }}</td>
+      <td>{{ p.jams_pivot | default("") }}</td>
+      <td>{{ p.jams_blocker | default("") }}</td>
+      <td class="hl">{{ p.jams_total | default("") }}</td>
+      <td class="hl">{% if p.jams_pct is not none %}{{ "%.0f" | format(p.jams_pct * 100) }}%{% endif %}</td>
+      <td class="hl">{{ intz(p.jammer_points) }}</td>
+      <td class="hl">{{ fmt2(p.ppj) }}</td>
+      <td>{{ intz(p.lost) }}</td>
+      <td class="hl">{{ intz(p.lead) }}</td>
+      <td>{{ intz(p.called) }}</td>
+      <td>{{ intz(p.no_initial_trip) }}</td>
+      <td>{{ intz(p.star_passes) }}</td>
+      <td class="hl">{{ fmtpct(p.lead_pct) }}</td>
+      <td>{{ intz(p.lead_plus_minus) }}</td>
+      <td>{{ fmt2(p.avg_lead_plus_minus) }}</td>
+      <td>{{ intz(p.pts_for) }}</td>
+      <td>{{ intz(p.pts_against) }}</td>
+      <td class="hl">{{ intz(p.plus_minus) }}</td>
+      <td>{{ intz(p.jammer_plus_minus) }}</td>
+      <td>{{ fmt2(p.avg_jammer_plus_minus) }}</td>
+      <td>{{ intz(p.pivot_plus_minus) }}</td>
+      <td>{{ fmt2(p.avg_pivot_plus_minus) }}</td>
+      <td>{{ intz(p.block_plus_minus) }}</td>
+      <td>{{ fmt2(p.avg_block_plus_minus) }}</td>
+      <td>{{ intz(p.pack_plus_minus) }}</td>
+      <td>{{ fmt2(p.avg_pack_plus_minus) }}</td>
+      <td class="hl">{{ fmt2(p.avg_plus_minus) }}</td>
+      <td>{{ fmt2(p.vtar_pts_for) }}</td>
+      <td>{{ fmt2(p.vtar_pts_against) }}</td>
+      <td class="hl">{{ fmt2(p.vtar_total_plus_minus) }}</td>
+      <td>{{ fmt2(p.vtar_jammer_avg_plus_minus) }}</td>
+      <td>{{ fmt2(p.vtar_pivot_avg_plus_minus) }}</td>
+      <td>{{ fmt2(p.vtar_blocker_avg_plus_minus) }}</td>
+      <td>{{ fmt2(p.vtar_pack_avg_plus_minus) }}</td>
+      <td class="hl">{{ fmt2(p.total_vtar_avg_plus_minus) }}</td>
+      <td class="hl">{{ intz(p.penalty_count) }}</td>
+    </tr>
     {% endfor %}
     {% if totals is not none %}
-      <tr style="font-weight:bold">
-        <td colspan="2">Totals</td>
-        <td>{{ totals.jams_jammer | default("") }}</td>
-        <td>{{ totals.jams_pivot | default("") }}</td>
-        <td>{{ totals.jams_blocker | default("") }}</td>
-        <td class="hl">{{ totals.jams_total | default("") }}</td>
-        <td class="hl">{% if totals.jams_pct is not none %}{{ "%.0f" | format(totals.jams_pct * 100) }}%{% endif %}</td>
-        <td class="hl">{{ intz(totals.jammer_points) }}</td>
-        <td class="hl">{{ fmt2(totals.ppj) }}</td>
-        <td>{{ intz(totals.lost) }}</td>
-        <td class="hl">{{ intz(totals.lead) }}</td>
-        <td>{{ intz(totals.called) }}</td>
-        <td>{{ intz(totals.no_initial_trip) }}</td>
-        <td>{{ intz(totals.star_passes) }}</td>
-        <td class="hl">{{ fmtpct(totals.lead_pct) }}</td>
-        <td>{{ intz(totals.lead_plus_minus) }}</td>
-        <td>{{ fmt2(totals.avg_lead_plus_minus) }}</td>
-        <td>{{ fmt2(totals.pts_for) }}</td>
-        <td>{{ fmt2(totals.pts_against) }}</td>
-        <td class="hl">{{ fmt2(totals.plus_minus) }}</td>
-        <td>{{ fmt2(totals.jammer_plus_minus) }}</td>
-        <td>{{ fmt2(totals.avg_jammer_plus_minus) }}</td>
-        <td>{{ fmt2(totals.pivot_plus_minus) }}</td>
-        <td>{{ fmt2(totals.avg_pivot_plus_minus) }}</td>
-        <td>{{ fmt2(totals.block_plus_minus) }}</td>
-        <td>{{ fmt2(totals.avg_block_plus_minus) }}</td>
-        <td>{{ fmt2(totals.pack_plus_minus) }}</td>
-        <td>{{ fmt2(totals.avg_pack_plus_minus) }}</td>
-        <td class="hl">{{ fmt2(totals.avg_plus_minus) }}</td>
-        <td>{{ fmt2(totals.vtar_pts_for) }}</td>
-        <td>{{ fmt2(totals.vtar_pts_against) }}</td>
-        <td class="hl">{{ fmt2(totals.vtar_total_plus_minus) }}</td>
-        <td>{{ fmt2(totals.vtar_jammer_avg_plus_minus) }}</td>
-        <td>{{ fmt2(totals.vtar_pivot_avg_plus_minus) }}</td>
-        <td>{{ fmt2(totals.vtar_blocker_avg_plus_minus) }}</td>
-        <td>{{ fmt2(totals.vtar_pack_avg_plus_minus) }}</td>
-        <td class="hl">{{ fmt2(totals.total_vtar_avg_plus_minus) }}</td>
-        <td class="hl">{{ intz(totals.penalty_count) }}</td>
-      </tr>
+    <tr style="font-weight:bold">
+      <td colspan="2">Totals</td>
+      <td>{{ totals.jams_jammer | default("") }}</td>
+      <td>{{ totals.jams_pivot | default("") }}</td>
+      <td>{{ totals.jams_blocker | default("") }}</td>
+      <td class="hl">{{ totals.jams_total | default("") }}</td>
+      <td class="hl">{% if totals.jams_pct is not none %}{{ "%.0f" | format(totals.jams_pct * 100) }}%{% endif %}</td>
+      <td class="hl">{{ intz(totals.jammer_points) }}</td>
+      <td class="hl">{{ fmt2(totals.ppj) }}</td>
+      <td>{{ intz(totals.lost) }}</td>
+      <td class="hl">{{ intz(totals.lead) }}</td>
+      <td>{{ intz(totals.called) }}</td>
+      <td>{{ intz(totals.no_initial_trip) }}</td>
+      <td>{{ intz(totals.star_passes) }}</td>
+      <td class="hl">{{ fmtpct(totals.lead_pct) }}</td>
+      <td>{{ intz(totals.lead_plus_minus) }}</td>
+      <td>{{ fmt2(totals.avg_lead_plus_minus) }}</td>
+      <td>{{ fmt2(totals.pts_for) }}</td>
+      <td>{{ fmt2(totals.pts_against) }}</td>
+      <td class="hl">{{ fmt2(totals.plus_minus) }}</td>
+      <td>{{ fmt2(totals.jammer_plus_minus) }}</td>
+      <td>{{ fmt2(totals.avg_jammer_plus_minus) }}</td>
+      <td>{{ fmt2(totals.pivot_plus_minus) }}</td>
+      <td>{{ fmt2(totals.avg_pivot_plus_minus) }}</td>
+      <td>{{ fmt2(totals.block_plus_minus) }}</td>
+      <td>{{ fmt2(totals.avg_block_plus_minus) }}</td>
+      <td>{{ fmt2(totals.pack_plus_minus) }}</td>
+      <td>{{ fmt2(totals.avg_pack_plus_minus) }}</td>
+      <td class="hl">{{ fmt2(totals.avg_plus_minus) }}</td>
+      <td>{{ fmt2(totals.vtar_pts_for) }}</td>
+      <td>{{ fmt2(totals.vtar_pts_against) }}</td>
+      <td class="hl">{{ fmt2(totals.vtar_total_plus_minus) }}</td>
+      <td>{{ fmt2(totals.vtar_jammer_avg_plus_minus) }}</td>
+      <td>{{ fmt2(totals.vtar_pivot_avg_plus_minus) }}</td>
+      <td>{{ fmt2(totals.vtar_blocker_avg_plus_minus) }}</td>
+      <td>{{ fmt2(totals.vtar_pack_avg_plus_minus) }}</td>
+      <td class="hl">{{ fmt2(totals.total_vtar_avg_plus_minus) }}</td>
+      <td class="hl">{{ intz(totals.penalty_count) }}</td>
+    </tr>
     {% endif %}
-    </tbody>
-  </table>
+  </tbody>
+</table>
 {% endmacro %}
 
 {% macro penalties_table(team, penalties) %}
-  {% if penalties %}
-  <h3>{{ team }}</h3>
-  <table>
-    <thead><tr><th>#</th><th>Name</th><th>Total</th><th>Penalties</th></tr></thead>
-    <tbody>
+{% if penalties %}
+<h3>{{ team }}</h3>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Name</th>
+      <th>Total</th>
+      <th>Penalties</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for pp in penalties %}
-      <tr>
-        <td>{{ pp.number }}</td>
-        <td>{{ pp.name }}</td>
-        <td>{{ pp.total }}{% if pp.foul_out %} FO{% endif %}</td>
-        <td>
-          {% for p in pp.penalties %}
-            {{ p.code }} (P{{ p.period }}{% if p.jam %}, J{{ p.jam }}{% endif %}){% if not loop.last %}; {% endif %}
-          {% endfor %}
-        </td>
-      </tr>
+    <tr>
+      <td>{{ pp.number }}</td>
+      <td>{{ pp.name }}</td>
+      <td>{{ pp.total }}{% if pp.foul_out %} FO{% endif %}</td>
+      <td>
+        {% for p in pp.penalties %}
+        {{ p.code }} (P{{ p.period }}{% if p.jam %}, J{{ p.jam }}{% endif %}){% if not loop.last %}; {% endif %}
+        {% endfor %}
+      </td>
+    </tr>
     {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+  </tbody>
+</table>
+{% endif %}
 {% endmacro %}
 
 {% if detail.home_summary or detail.away_summary %}

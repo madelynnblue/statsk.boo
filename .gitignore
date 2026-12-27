@@ -3,6 +3,7 @@
 /docs/
 /target-ra/
 /target/
+/node_modules/
 
 # Large downloaded artifacts
 Public Stats Repository-*.zip

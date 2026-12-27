@@ -9,6 +9,7 @@ When a `sqlx::query!` has a `UNION` or `UNION ALL`, sqlx infers all columns as `
 **Why:** The PK is guaranteed non-null by the schema, so an Option here represents a sqlx limitation, not a real possibility. `unwrap_or_default()` masks any future regression.
 
 **How to apply:** Use the sqlx column-aliasing override syntax:
+
 ```rust
 sqlx::query!(
     r#"SELECT id as "id!: String",
@@ -19,4 +20,5 @@ sqlx::query!(
     ...
 )
 ```
+
 The `!: Type` suffix tells sqlx the column is non-null and forces the field to `T` (no Option). Apply this to PK columns and any NOT NULL columns that lose their nullability through UNION/CTE/subquery joins. For genuinely nullable columns (like `date`), keep them as `Option`.

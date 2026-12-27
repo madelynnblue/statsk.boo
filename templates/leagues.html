@@ -8,9 +8,9 @@
 <h2><a href="/league?league={{ league.league | urlencode }}">{{ league.league }}</a></h2>
 {% if league.teams %}
 <ul>
-{% for team in league.teams %}
+  {% for team in league.teams %}
   <li><a href="/team/{{ team.slug }}">{{ team.title }}</a></li>
-{% endfor %}
+  {% endfor %}
 </ul>
 {% else %}
 <p>No teams found.</p>

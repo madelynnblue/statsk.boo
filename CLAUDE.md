@@ -48,6 +48,7 @@ statsk.boo (WFTDA StatsBook Browser) is **WFTDA-first**: `stats.wftda.com` is th
 - `ingest::drive_index_loop` runs stage 3 (Drive statsbook index), stage 4 (parse), and stages 5–6 (resolve) every `DRIVE_INDEX_INTERVAL`. Without a service account it logs a warning and returns, so the server still runs offline.
 
 **Identity:**
+
 - Game = `wftda_game_id` (the id at `https://stats.wftda.com/games/{id}`). Route: `GET /game/{wftda_game_id}`.
 - Team = `wftda_team_id`, but the public route is `GET /team/{slug}` (the WFTDA slug; numeric ids redirect; the ~24 stub teams without a slug fall back to their id).
 - Player = `(wftda_team_id, name_canonical, number)` — per-team, because WFTDA has no player entities (decision 10). Route: `GET /player?team=&name=&number=`.
@@ -73,6 +74,7 @@ Search/proximity indexes are CockroachDB **inverted indexes** (`CREATE INVERTED 
 **SQL queries:** All use compile-time `sqlx::query!` macros, which validate SQL against a live database schema at build time. A running CockroachDB with the schema applied is required to compile, unless `SQLX_OFFLINE=true` is set and the checked-in `.sqlx/` cache is complete.
 
 **Ingestion (stages, each idempotent):**
+
 1. `sync_wftda_teams` (`src/ingest/wftda.rs`) — `GET /api/teams` plus the `/teams?page=N` listing for slugs; upserts `wftda_teams` on `id`.
 2. `sync_wftda_games` (`src/ingest/wftda.rs`) — `GET /api/results?page=N` (date DESC), stopping at a date watermark. Normally incremental: it scans until a page's oldest date is older than `max(known date) - WFTDA_GAMES_LOOKBACK` (usually 1–3 pages), so a startup does not refetch the whole era. Every `WFTDA_FULL_REFRESH_INTERVAL` (or when `sync_state` has no marker) it does a full scan to 2023-01-01 (the statsbook era, decision 3), catching retroactive score corrections and late-added results. Upserts `wftda_games` and stub-inserts any referenced team into `wftda_teams`. `stats.wftda.com` rate-limits, so requests are serialized behind a semaphore with a fixed 400 ms spacing and exponential backoff on 429/5xx.
 3. `sync_statsbook_index` (`src/ingest/statsbook_index.rs`) — lists the quarter folders under `GOOGLE_DRIVE_FOLDER_ID` with the service-account `DriveClient` (`list_tree_with_paths`), upserts `statsbooks` keyed by `drive_file_id`, and deletes rows whose `last_seen` predates the run (removal from Drive is retraction, decision 9).
@@ -84,17 +86,20 @@ Search/proximity indexes are CockroachDB **inverted indexes** (`CREATE INVERTED 
 **Parsing:** `src/ingest/parse.rs` uses calamine to read `.xlsx` files. Cell values are read by address (e.g., `(0, 0)` for A1). The calamine API uses the `Data` enum (not `DataType` — that's a trait). Calamine reads **cached** cell values only and does NOT evaluate Excel formulas; `worksheet_formula()` returns `Range<String>` with raw formula text. When the cached Game Summary is blank but jams exist, the parser falls back to `formualizer` (`parse_game_summary_formualizer`) to evaluate the formulas.
 
 **Formula resolution for IGRF cross-sheet references:** Some statsbooks use `=IF(IGRF!B14="","",IGRF!B14)` formulas in the Penalties and Game Summary sheets to auto-populate skater numbers/names from the IGRF roster. When these formulas have no cached value (file saved without calculating), calamine returns empty cells. The parser handles this by:
+
 1. Building an IGRF cell map (`read_igrf_cells`) — maps Excel refs like "B14" to their string values
 2. `cell_str_with_formula` — tries cached value first, falls back to parsing the formula string and extracting IGRF cell references
 3. `resolve_igrf_formula` — extracts the first `IGRF!` cell reference from a formula string and looks it up in the IGRF map
 4. All sheets that may reference IGRF (Penalties, Penalties-Lineups, Game Summary) use `cell_str_with_formula` for number/name columns
 
 Three parser behaviours carried over from the redesign (see `docs/wftda-first-redesign.md`):
+
 - `has_no_game_data` treats a statsbook with no jams, no penalties, and a 0–0 score as an unfilled placeholder; `store_parsed` marks it `skipped`.
 - A cached IGRF point total of `0` on a side whose Score-sheet jam sum is positive is overridden with the jam sum (a stale cached formula), for that side only; IGRF stays authoritative otherwise.
 - The IGRF roster is narrowed to the players who actually appeared in a jam (WFTDA fields up to 15; the charter roster can list 20). A trailing `*` marks a player who took zero jams and is stripped from the number, not used to drop a blocker who played. Jam lineups must include the three blockers from the Lineups sheet, or the page's Blockers column is empty and the played-roster filter drops them.
 
 **Web layer:**
+
 - Routes: `GET /` (recent WFTDA games), `GET /search?q=` (players, teams, derived leagues, and tournaments/venues from matched statsbooks), `GET /player?team=&name=&number=`, `GET /team/{slug}`, `GET /leagues`, `GET /league?league=`, `GET /game/{wftda_game_id}`, `GET /about`, `GET /robots.txt`
 - `AppState` holds `Arc<PgPool>`, `Arc<Environment<'static>>` (Minijinja templates), and `Arc<Cache>` (the in-process brotli response cache from `src/web/cache.rs`; `/search` is never cached, and the ingest loops clear it after writes)
 - Templates are compiled at build time via `include_str!` in `build_template_env()`
@@ -111,5 +116,5 @@ Three parser behaviours carried over from the redesign (see `docs/wftda-first-re
 - Keep scores and small integers as `i16` throughout (matches the `INT2` columns)
 - Player numbers must preserve leading zeros — `"1"`, `"01"`, and `"001"` are different identities. Always use `String` for player numbers, never integer types. Use `cell_str()` when parsing them from Excel.
 - Use `cargo add` to add dependencies (not manual edits to Cargo.toml) so the latest version is always used
-- Run `cargo fmt` after modifying Rust code
+- Run `./scripts/format.sh` after editing source files. It runs `cargo fmt` for Rust, VS Code's built-in HTML formatter for the Jinja templates (via `scripts/format-html.mjs` — do **not** run Prettier on `templates/`, it mangles Jinja), Prettier for Markdown/JSON, and shfmt for shell scripts. Run `npm ci` once first; `./scripts/check-format.sh` verifies without rewriting.
 - **Parser version:** `PARSER_VERSION` in `src/ingest/parse.rs` must be bumped whenever the parsing logic changes. `parse_pending` re-parses any statsbook whose `parser_version` is older, so downstream consumers always see fresh data.

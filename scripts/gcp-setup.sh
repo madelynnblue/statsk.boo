@@ -78,9 +78,9 @@ WIF_PROVIDER_VALUE="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPo
 echo ""
 echo "=== Setting GitHub Actions secrets on $REPO ==="
 
-gh secret set WIF_PROVIDER        --body "$WIF_PROVIDER_VALUE" --repo "$REPO"
-gh secret set WIF_SERVICE_ACCOUNT --body "$SA_FULL"            --repo "$REPO"
-gh secret set GCP_PROJECT_ID      --body "$PROJECT_ID"         --repo "$REPO"
+gh secret set WIF_PROVIDER --body "$WIF_PROVIDER_VALUE" --repo "$REPO"
+gh secret set WIF_SERVICE_ACCOUNT --body "$SA_FULL" --repo "$REPO"
+gh secret set GCP_PROJECT_ID --body "$PROJECT_ID" --repo "$REPO"
 
 printf "DATABASE_URL (input hidden): "
 read -r -s DATABASE_URL
@@ -94,7 +94,9 @@ gh secret set DATABASE_URL --body "$DATABASE_URL" --repo "$REPO"
 # GOOGLE_SERVICE_ACCOUNT_PATH to that path.
 printf 'Path to downloaded service account JSON (e.g. ~/Downloads/wftda-sa.json): '
 read -r sa_json_path
-[ -f "$sa_json_path" ] || { echo "file not found: $sa_json_path" >&2; exit 1; }
-gh secret set GOOGLE_SERVICE_ACCOUNT_PATH < "$sa_json_path"
+[ -f "$sa_json_path" ] || {
+    echo "file not found: $sa_json_path" >&2; exit 1
+}
+gh secret set GOOGLE_SERVICE_ACCOUNT_PATH <"$sa_json_path"
 
 echo "=== All secrets set. ==="

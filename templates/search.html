@@ -2,77 +2,105 @@
 {% block title %}Search: {{ query }}{% endblock %}
 {% block content %}
 <form class="search-row" action="/search" method="get">
-  <input type="search" name="q" value="{{ query }}" placeholder="Search players, teams, leagues, tournaments, venues…" autofocus>
+  <input type="search" name="q" value="{{ query }}" placeholder="Search players, teams, leagues, tournaments, venues…"
+    autofocus>
   <button type="submit">Search</button>
 </form>
 {% if query | length >= 2 %}
-  {% if not players and not teams and not leagues and not games %}
-  <p>Nothing found for "{{ query }}".</p>
-  {% endif %}
+{% if not players and not teams and not leagues and not games %}
+<p>Nothing found for "{{ query }}".</p>
+{% endif %}
 
-  {% if players %}
-  <h2>Players</h2>
-  <table>
-    <thead><tr><th>Name</th><th>#</th><th>Team</th></tr></thead>
-    <tbody>
+{% if players %}
+<h2>Players</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>#</th>
+      <th>Team</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for p in players %}
-      <tr>
-        <td><a href="/player?team={{ p.team_id }}&name={{ p.name | urlencode }}&number={{ p.number | urlencode }}">{{ p.name }}</a></td>
-        <td>{{ p.number }}</td>
-        <td><a href="/team/{{ p.team_slug }}">{{ p.team_title }}</a></td>
-      </tr>
+    <tr>
+      <td><a href="/player?team={{ p.team_id }}&name={{ p.name | urlencode }}&number={{ p.number | urlencode }}">{{
+          p.name }}</a></td>
+      <td>{{ p.number }}</td>
+      <td><a href="/team/{{ p.team_slug }}">{{ p.team_title }}</a></td>
+    </tr>
     {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+  </tbody>
+</table>
+{% endif %}
 
-  {% if teams %}
-  <h2>Teams</h2>
-  <table>
-    <thead><tr><th>Team</th><th>League</th></tr></thead>
-    <tbody>
+{% if teams %}
+<h2>Teams</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Team</th>
+      <th>League</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for t in teams %}
-      <tr>
-        <td><a href="/team/{{ t.slug }}">{{ t.title }}</a></td>
-        <td><a href="/league?league={{ t.league | urlencode }}">{{ t.league }}</a></td>
-      </tr>
+    <tr>
+      <td><a href="/team/{{ t.slug }}">{{ t.title }}</a></td>
+      <td><a href="/league?league={{ t.league | urlencode }}">{{ t.league }}</a></td>
+    </tr>
     {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+  </tbody>
+</table>
+{% endif %}
 
-  {% if leagues %}
-  <h2>Leagues</h2>
-  <table>
-    <thead><tr><th>League</th></tr></thead>
-    <tbody>
+{% if leagues %}
+<h2>Leagues</h2>
+<table>
+  <thead>
+    <tr>
+      <th>League</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for l in leagues %}
-      <tr><td><a href="/league?league={{ l | urlencode }}">{{ l }}</a></td></tr>
+    <tr>
+      <td><a href="/league?league={{ l | urlencode }}">{{ l }}</a></td>
+    </tr>
     {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+  </tbody>
+</table>
+{% endif %}
 
-  {% if games %}
-  <h2>Games</h2>
-  <table>
-    <thead><tr><th>Date</th><th>Home</th><th>Away</th><th>Score</th><th>Match</th></tr></thead>
-    <tbody>
+{% if games %}
+<h2>Games</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Home</th>
+      <th>Away</th>
+      <th>Score</th>
+      <th>Match</th>
+    </tr>
+  </thead>
+  <tbody>
     {% for g in games %}
-      <tr>
-        <td><a href="/game/{{ g.wftda_game_id }}">{{ g.date }}</a></td>
-        <td><a href="/team/{{ g.home_slug }}">{{ g.home_title }}</a></td>
-        <td><a href="/team/{{ g.away_slug }}">{{ g.away_title }}</a></td>
-        <td>{{ g.home_score }}–{{ g.away_score }}</td>
-        <td>
-          {%- if g.tournament %}Tournament: {{ g.tournament }}{% endif -%}
-          {%- if g.venue_name %}{% if g.tournament %}, {% endif %}Venue: {{ g.venue_name }}{% if g.venue_city %}, {{ g.venue_city }}{% endif %}{% if g.venue_state %}, {{ g.venue_state }}{% endif %}{% endif -%}
-        </td>
-      </tr>
+    <tr>
+      <td><a href="/game/{{ g.wftda_game_id }}">{{ g.date }}</a></td>
+      <td><a href="/team/{{ g.home_slug }}">{{ g.home_title }}</a></td>
+      <td><a href="/team/{{ g.away_slug }}">{{ g.away_title }}</a></td>
+      <td>{{ g.home_score }}–{{ g.away_score }}</td>
+      <td>
+        {%- if g.tournament %}Tournament: {{ g.tournament }}{% endif -%}
+        {%- if g.venue_name %}{% if g.tournament %}, {% endif %}Venue: {{ g.venue_name }}{% if g.venue_city %}, {{
+        g.venue_city }}{% endif %}{% if g.venue_state %}, {{ g.venue_state }}{% endif %}{% endif -%}
+      </td>
+    </tr>
     {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+  </tbody>
+</table>
+{% endif %}
 {% else %}
 <p>Enter at least 2 characters to search.</p>
 {% endif %}

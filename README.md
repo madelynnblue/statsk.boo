@@ -26,6 +26,7 @@ player, team, league, and game pages.
 - Rust (current stable)
 - Docker (for CockroachDB)
 - `cargo-watch` for the dev run script: `cargo install cargo-watch`
+- Node.js and npm for the source formatting scripts (`npm ci` once)
 - A Google **service account** with Drive read access (StatsBook discovery and
   download go through the Drive API)
 
@@ -89,20 +90,20 @@ Migrations are applied automatically on startup.
 
 All config is via environment variables.
 
-| Variable | Default | Description |
-|---|---|---|
-| `DATABASE_URL` | required | CockroachDB connection string |
-| `GOOGLE_SERVICE_ACCOUNT_PATH` | — | Path to the service account JSON key; optional (Drive stages no-op without it) |
-| `GOOGLE_DRIVE_FOLDER_ID` | `1TC1QUmpIwy9NZX9DBPUPoHjkjFbbzyYr` | Drive folder holding the quarterly statsbook folders |
-| `GAME_DATA_DIR` | — | Raw statsbook byte cache (`{dir}/{drive_file_id}.xlsx`); with it set, parser-version bumps re-parse from disk instead of re-downloading |
-| `PARSE_CONCURRENCY` | all cores | Concurrent download+parse tasks; the CPU parse runs on the blocking pool |
-| `WFTDA_SYNC_INTERVAL` | `24h` | How often to sync WFTDA teams + results from stats.wftda.com |
-| `WFTDA_GAMES_LOOKBACK` | `14d` | Incremental games sync stops once a page's oldest date is older than `max(known date) - lookback` |
-| `WFTDA_FULL_REFRESH_INTERVAL` | `7d` | How often to force a full games scan, catching retroactive corrections and late-added results |
-| `DRIVE_INDEX_INTERVAL` | `24h` | How often to index Drive, parse pending statsbooks, and resolve matches |
-| `WFTDA_SYNC_ENABLED` | `true` | Master switch for all background sync/parse/resolve tasks |
-| `BIND_ADDR` | `0.0.0.0:8080` | HTTP listen address |
-| `PORT` | — | If set, overrides the port in the bind address |
+| Variable                      | Default                             | Description                                                                                                                             |
+| ----------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | required                            | CockroachDB connection string                                                                                                           |
+| `GOOGLE_SERVICE_ACCOUNT_PATH` | —                                   | Path to the service account JSON key; optional (Drive stages no-op without it)                                                          |
+| `GOOGLE_DRIVE_FOLDER_ID`      | `1TC1QUmpIwy9NZX9DBPUPoHjkjFbbzyYr` | Drive folder holding the quarterly statsbook folders                                                                                    |
+| `GAME_DATA_DIR`               | —                                   | Raw statsbook byte cache (`{dir}/{drive_file_id}.xlsx`); with it set, parser-version bumps re-parse from disk instead of re-downloading |
+| `PARSE_CONCURRENCY`           | all cores                           | Concurrent download+parse tasks; the CPU parse runs on the blocking pool                                                                |
+| `WFTDA_SYNC_INTERVAL`         | `24h`                               | How often to sync WFTDA teams + results from stats.wftda.com                                                                            |
+| `WFTDA_GAMES_LOOKBACK`        | `14d`                               | Incremental games sync stops once a page's oldest date is older than `max(known date) - lookback`                                       |
+| `WFTDA_FULL_REFRESH_INTERVAL` | `7d`                                | How often to force a full games scan, catching retroactive corrections and late-added results                                           |
+| `DRIVE_INDEX_INTERVAL`        | `24h`                               | How often to index Drive, parse pending statsbooks, and resolve matches                                                                 |
+| `WFTDA_SYNC_ENABLED`          | `true`                              | Master switch for all background sync/parse/resolve tasks                                                                               |
+| `BIND_ADDR`                   | `0.0.0.0:8080`                      | HTTP listen address                                                                                                                     |
+| `PORT`                        | —                                   | If set, overrides the port in the bind address                                                                                          |
 
 Boolean values are false only for `false`, `0`, or `no` (case-insensitive);
 durations accept `humantime` format (e.g. `6h`, `30m`).
@@ -159,6 +160,20 @@ For offline builds (e.g. Docker), use the checked-in `.sqlx` query cache:
 ```bash
 SQLX_OFFLINE=true cargo build
 ```
+
+## Formatting
+
+```bash
+npm ci                     # once, installs the formatter dependencies
+./scripts/format.sh        # rewrite all configured source files
+./scripts/check-format.sh  # verify everything is formatted
+```
+
+Rust is formatted with `cargo fmt`, Markdown/JSON with Prettier, and shell
+scripts with shfmt. The Minijinja page templates use the same formatter behind
+VS Code's built-in HTML formatter; Prettier's HTML parser mangles Jinja block
+tags, so don't run Prettier on `templates/`. The SQL migrations and Dockerfile
+are intentionally left hand-formatted.
 
 ## Docker
 
