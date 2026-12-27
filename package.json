@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "dev": "./run.sh",
     "format:html": "node scripts/format-html.mjs",
     "format:shell": "node scripts/format-shell.mjs",
     "check:html": "node scripts/format-html.mjs --check",

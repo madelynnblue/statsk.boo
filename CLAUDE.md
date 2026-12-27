@@ -5,11 +5,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build & run
 
 ```bash
-./run.sh                 # sources .env and runs cargo watch -x "run --bin statskboo"
+./run.sh                 # sources .env; cargo watch restarts on src/template changes
+npm run dev              # alias for ./run.sh
 cargo build              # compile
 cargo test               # all tests (unit + integration)
 cargo test -- test_parse # single test by name
 ```
+
+`run.sh` defaults `WFTDA_SYNC_ENABLED=false` so template rebuilds don't trigger
+WFTDA/Drive sync; set it in `.env` or the environment to opt in.
 
 ## Database
 

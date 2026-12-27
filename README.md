@@ -81,8 +81,13 @@ GOOGLE_SERVICE_ACCOUNT_PATH=/path/to/wftda-sa.json
 **3. Run:**
 
 ```bash
-./run.sh        # sources .env and runs cargo watch
+./run.sh        # sources .env; restarts the server on source/template changes
+npm run dev     # same thing, if you prefer npm scripts
 ```
+
+`run.sh` defaults `WFTDA_SYNC_ENABLED` to `false` so template rebuilds don't
+trigger WFTDA/Drive sync. Set it to `true` in `.env` (or the environment) when
+you want the dev server to sync.
 
 Migrations are applied automatically on startup.
 
